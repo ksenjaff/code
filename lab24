@@ -1,0 +1,278 @@
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.util.Scanner;
+
+public class Main {
+    private static final int MIN_C = 1;
+    private static final int MAX_C = 2;
+    private static final int MIN_SIZE = 2;
+    private static final int MAX_SIZE = 50;
+    private static final Scanner scan = new Scanner(System.in);
+
+    private static int inputInteger(boolean isIncorrect, final int MIN, final int MAX) {
+        int n = 0;
+        do {
+            isIncorrect = false;
+            System.out.println("Введите значение: ");
+            String line = scan.nextLine().trim();
+
+            try {
+                n = Integer.parseInt(line);
+            } catch (NumberFormatException e) {
+                System.out.println("Некорректный ввод.");
+                isIncorrect = true;
+                continue;
+            }
+
+            if (n < MIN || n > MAX) {
+                System.out.println("Введите корректное значение.");
+                isIncorrect = true;
+            }
+        } while (isIncorrect);
+        return n;
+    }
+
+    private static boolean isFileTxt(String path, boolean isIncorrect) {
+        return path.length() >= 4 && path.substring(path.length() - 4).equals(".txt");
+    }
+
+    private static boolean isFileExists(String path) {
+        File file = new File(path);
+        boolean isCorrect = file.exists() && file.canRead();
+        if (!isCorrect) {
+            System.out.println("Файл не существует.");
+        }
+        return isCorrect;
+    }
+
+    private static String requestFileName(String path, boolean isIncorrect) {
+        do {
+            isIncorrect = false;
+            System.out.println("Введите имя файла с путём:");
+
+            path = scan.nextLine().trim();
+
+            if (!isFileTxt(path, isIncorrect)) {
+                System.out.println("Файл не является текстовым.");
+                isIncorrect = true;
+            } else {
+                File file = new File(path);
+                if (!file.exists()) {
+                    System.out.println("Файл не существует.");
+                    isIncorrect = true;
+                }
+            }
+        } while (isIncorrect);
+        return path;
+    }
+
+    private static int readSizeFromFile(int n, String path, boolean isIncorrect) {
+        do {
+            isIncorrect = false;
+            try (Scanner fileScan = new Scanner(new File(path))) {
+                if (!fileScan.hasNextInt()) {
+                    System.out.println("Ошибка в строке с размером. Некорректный порядок матрицы.");
+                    isIncorrect = true;
+                    path = requestFileName(path, isIncorrect);
+                    continue;
+                }
+
+                n = fileScan.nextInt();
+                if (n < MIN_SIZE || n > MAX_SIZE) {
+                    System.out.println("Порядок матрицы не входит в диапазон от " + MIN_SIZE + " до " + MAX_SIZE + ".");
+                    isIncorrect = true;
+                    path = requestFileName(path, isIncorrect);
+                }
+            } catch (IOException e) {
+                System.out.println("Ошибка открытия файла.");
+                isIncorrect = true;
+                path = requestFileName(path, isIncorrect);
+            }
+        } while (isIncorrect);
+        return n;
+    }
+
+    private static boolean readMatrixFromFile(Scanner in, int[][] matrix, final int size) {
+        boolean isIncorrect = false;
+        for (int i = 0; i < size && !isIncorrect; i++) {
+            for (int j = 0; j < size && !isIncorrect; j++) {
+                if (!in.hasNextInt()) {
+                    System.out.println("Ошибка: в файле недостаточно элементов для матрицы " + size + "x" + size);
+                    isIncorrect = true;
+                }
+                
+                else{
+                    matrix[i][j] = in.nextInt();
+                    if (in.hasNext() && !in.hasNextInt()) {
+                        System.out.println("Ошибка при чтении элемента [" + (i + 1) + "," + (j + 1) + "].");
+                        isIncorrect = true;
+                    }
+                }
+
+            }
+        }
+
+        if (!isIncorrect && in.hasNextInt()) {
+            System.out.println("Ошибка: в файле слишком много элементов!");
+            isIncorrect = true;
+        }
+        return !isIncorrect;
+    }
+
+    private static void createMatrixConsole(final int n, boolean isIncorrect, int[][] M) {
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                do {
+                    isIncorrect = false;
+                    System.out.print("Введите элемент [" + (i + 1) + "," + (j + 1) + "]: ");
+                    String line = scan.nextLine().trim();
+
+                    try {
+                        M[i][j] = Integer.parseInt(line);
+                    } catch (NumberFormatException e) {
+                        System.out.println("Некорректный ввод. Введите число.");
+                        isIncorrect = true;
+                    }
+                } while (isIncorrect);
+            }
+        }
+    }
+
+    private static boolean inputArgumentsFromFile(String path, int n, int[][] M, boolean isIncorrect) {
+        boolean isCorrect = true;
+        try (Scanner fileScan = new Scanner(new File(path))) {
+            if (!fileScan.hasNextInt()) {
+                System.out.println("Ошибка в строке с размером. Некорректный порядок матрицы.");
+                isCorrect = false;
+            } else {
+                n = fileScan.nextInt();
+                if (n < MIN_SIZE || n > MAX_SIZE) {
+                    System.out.println("Порядок матрицы не входит в диапазон от " + MIN_SIZE + " до " + MAX_SIZE + ".");
+                    isCorrect = false;
+                }
+            }
+
+            if (isCorrect) {
+                isCorrect = readMatrixFromFile(fileScan, M, n);
+            }
+        } catch (IOException e) {
+            System.out.println("Непредвиденная ошибка");
+            isCorrect = false;
+        }
+        return isCorrect;
+    }
+
+    private static void findTwoLargest(int[][] M, int n, int[] result) {
+        int max1 = M[0][0];
+        int max2 = M[0][0];
+        int r1 = 1, c1 = 1;
+        int r2 = 1, c2 = 1;
+
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n; j++) {
+                if (M[i][j] > max1) {
+                    max2 = max1;
+                    r2 = r1;
+                    c2 = c1;
+                    max1 = M[i][j];
+                    r1 = i + 1;
+                    c1 = j + 1;
+                } else if (M[i][j] > max2 && M[i][j] != max1) {
+                    max2 = M[i][j];
+                    r2 = i + 1;
+                    c2 = j + 1;
+                }
+            }
+        }
+
+        result[0] = max1;
+        result[1] = max2;
+        result[2] = r1;
+        result[3] = c1;
+        result[4] = r2;
+        result[5] = c2;
+    }
+
+    private static void printToConsole(int max1, int max2, int r1, int c1, int r2, int c2) {
+        System.out.println("Первый наибольший элемент: " + max1 + " в строке " + r1 + ", столбце " + c1);
+        System.out.println("Второй наибольший элемент: " + max2 + " в строке " + r2 + ", столбце " + c2);
+    }
+
+    private static boolean printToFile(String path, boolean isIncorrect, int max1, int max2, int r1, int c1, int r2, int c2) {
+        boolean isCorrect = true;
+        try (FileWriter writer = new FileWriter(path)) {
+            writer.write("Первый наибольший элемент: " + max1 + " в строке " + r1 + ", столбце " + c1 + "\n");
+            writer.write("Второй наибольший элемент: " + max2 + " в строке " + r2 + ", столбце " + c2 + "\n");
+            System.out.println("Результат выведен в файле.");
+        } catch (IOException e) {
+            System.out.println("Непредвиденная ошибка.");
+            isCorrect = false;
+        }
+        return isCorrect;
+    }
+
+    private static boolean readConsoleOrFile(int choice) {
+        return choice == 1;
+    }
+
+    private static int[][] readInput(boolean isConsole, int n, String path, boolean isIncorrect) {
+        int[][] matrix = null;
+        boolean ok;
+
+        if (isConsole) {
+            System.out.println("Введите порядок матрицы.");
+            n = inputInteger(isIncorrect, MIN_SIZE, MAX_SIZE);
+            matrix = new int[n][n];
+            createMatrixConsole(n, isIncorrect, matrix);
+        } else {
+            do {
+                path = requestFileName(path, isIncorrect);
+                n = readSizeFromFile(n, path, isIncorrect);
+                matrix = new int[n][n];
+                ok = inputArgumentsFromFile(path, n, matrix, isIncorrect);
+            } while (!ok);
+        }
+        return matrix;
+    }
+
+    private static void readOutput(boolean isConsole, int max1, int max2, int r1, int c1, int r2, int c2,
+                                   String path, boolean isIncorrect) {
+        boolean ok;
+        if (isConsole) {
+            printToConsole(max1, max2, r1, c1, r2, c2);
+        } else {
+            do {
+                path = requestFileName(path, isIncorrect);
+                ok = printToFile(path, isIncorrect, max1, max2, r1, c1, r2, c2);
+            } while (!ok);
+        }
+    }
+
+
+    public static void main(String[] args) {
+        System.out.println("Данная программа находит два наибольших элемента матрицы и их индексы.\n" +
+                "Порядок матрицы: " + MIN_SIZE + "..." + MAX_SIZE + "\n" +
+                "При работе с файлом в нём сначала должен быть прописан порядок матрицы, а затем сама матрица.\n" +
+                "Откуда Вы хотите вводить данные?\n" +
+                "1 - консоль, 2 - файл.");
+
+        int choice = inputInteger(true, MIN_C, MAX_C);
+        boolean isConsole = readConsoleOrFile(choice);
+
+        int n = 0;
+        String path = "";
+        int[][] matrix = readInput(isConsole, n, path, true);
+
+        int[] result = new int[6];
+        findTwoLargest(matrix, matrix.length, result);
+
+        System.out.println("Куда Вы хотите выводить результат?\n1 - консоль, 2 - файл.");
+        choice = inputInteger(true, MIN_C, MAX_C);
+        isConsole = readConsoleOrFile(choice);
+
+        readOutput(isConsole, result[0], result[1], result[2], result[3], result[4], result[5], path, true);
+
+        scan.close();
+    }
+}
